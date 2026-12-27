@@ -15,7 +15,7 @@ public class ArrayList<T> implements List<T> {
 
     @Override
     public void add(T value) {
-        grow();
+        growIfArrayFull();
         elements[size] = value;
         size++;
     }
@@ -23,7 +23,7 @@ public class ArrayList<T> implements List<T> {
     @Override
     public void add(T value, int index) {
         checkIndexForAdd(index);
-        grow();
+        growIfArrayFull();
         System.arraycopy(elements, index, elements, index + 1, size - index);
         elements[index] = value;
         size++;
@@ -32,9 +32,10 @@ public class ArrayList<T> implements List<T> {
     @Override
     public void addAll(List<T> list) {
         if (list == null) {
-            throw new NullPointerException();
+            throw new NullPointerException("Input list cannot be null");
         }
-        for (int index = 0; index < list.size(); index++) {
+        int listSize = list.size();
+        for (int index = 0; index < listSize; index++) {
             add(list.get(index));
         }
     }
@@ -81,7 +82,7 @@ public class ArrayList<T> implements List<T> {
         return size == 0;
     }
 
-    private void grow() {
+    private void growIfArrayFull() {
         if (size == elements.length) {
             int newCapacity = (int) (elements.length * GROW_FACTOR);
             T[] newElements = (T[]) new Object[newCapacity];
