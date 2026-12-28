@@ -1,10 +1,10 @@
 package core.basesyntax;
 
-import java.util.Arrays;
 import java.util.NoSuchElementException;
 
 public class ArrayList<T> implements List<T> {
     private static final int DEFAULT_CAPACITY = 10;
+    private static final int GROWTH_DIVISOR = 2;
     private T[] elements;
     private int size;
 
@@ -16,7 +16,7 @@ public class ArrayList<T> implements List<T> {
 
     @Override
     public void add(T value) {
-        grow();
+        growIfNeeded();
 
         elements[size] = value;
         size++;
@@ -28,11 +28,10 @@ public class ArrayList<T> implements List<T> {
             throw new ArrayListIndexOutOfBoundsException("Invalid index: " + index);
         }
 
-        grow();
+        growIfNeeded();
 
-        for (int i = size; i > index; i--) {
-            elements[i] = elements[i - 1];
-        }
+        System.arraycopy(elements, index,
+                elements, index + 1, size - index);
 
         elements[index] = value;
         size++;
@@ -49,30 +48,23 @@ public class ArrayList<T> implements List<T> {
 
     @Override
     public T get(int index) {
-        if (index < 0 || index >= size) {
-            throw new ArrayListIndexOutOfBoundsException("Invalid index: " + index);
-        }
+        checkIndex(index);
         return elements[index];
     }
 
     @Override
     public void set(T value, int index) {
-        if (index < 0 || index >= size) {
-            throw new ArrayListIndexOutOfBoundsException("Invalid index: " + index);
-        }
+        checkIndex(index);
         elements[index] = value;
     }
 
     @Override
     public T remove(int index) {
-        if (index < 0 || index >= size) {
-            throw new ArrayListIndexOutOfBoundsException("Invalid index: " + index);
-        }
+        checkIndex(index);
 
         final T removedElement = elements[index];
-        for (int i = index; i < size - 1; i++) {
-            elements[i] = elements[i + 1];
-        }
+        System.arraycopy(elements, index + 1,
+                elements, index, size - index - 1);
         size--;
         elements[size] = null;
         return removedElement;
@@ -80,9 +72,11 @@ public class ArrayList<T> implements List<T> {
 
     @Override
     public T remove(T element) {
-        for (int i = 0; i < size; i++) {
-            if (java.util.Objects.equals(elements[i], element)) {
-                return remove(i);
+        for (int elementIndex = 0; elementIndex < size; elementIndex++) {
+            if (elements[elementIndex] == null
+                    ? element == null
+                    : elements[elementIndex].equals(element)) {
+                return remove(elementIndex);
             }
         }
 
@@ -99,9 +93,23 @@ public class ArrayList<T> implements List<T> {
         return size == 0;
     }
 
-    private void grow() {
+    @SuppressWarnings("unchecked")
+    private void growIfNeeded() {
         if (size == elements.length) {
-            elements = Arrays.copyOf(elements, elements.length + elements.length / 2);
+            int newCapacity = elements.length + elements.length / GROWTH_DIVISOR;
+            T[] newElements = (T[]) new Object[newCapacity];
+
+            for (int elementIndex = 0; elementIndex < size; elementIndex++) {
+                newElements[elementIndex] = elements[elementIndex];
+            }
+
+            elements = newElements;
+        }
+    }
+
+    private void checkIndex(int index) {
+        if (index < 0 || index >= size) {
+            throw new ArrayListIndexOutOfBoundsException("Invalid index: " + index);
         }
     }
 }
